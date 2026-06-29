@@ -1,0 +1,61 @@
+ABHA Health Record Copilot — How to Run
+========================================
+
+STEP 1 — Install Python dependencies
+--------------------------------------
+Open a terminal in this folder (abha-copilot/) and run:
+
+    pip install -r requirements.txt
+
+
+STEP 2 — Set your Anthropic API key
+--------------------------------------
+You need a free API key from https://console.anthropic.com
+
+On Windows (Command Prompt):
+    set ANTHROPIC_API_KEY=sk-ant-xxxxxxxxxxxxxxxx
+
+On Windows (PowerShell):
+    $env:ANTHROPIC_API_KEY="sk-ant-xxxxxxxxxxxxxxxx"
+
+On Mac / Linux:
+    export ANTHROPIC_API_KEY=sk-ant-xxxxxxxxxxxxxxxx
+
+
+STEP 3 — Start the server
+--------------------------------------
+    uvicorn app:app --reload --port 8000
+
+
+STEP 4 — Open in browser
+--------------------------------------
+Go to:  http://localhost:8000
+
+You'll see the ABHA Copilot UI. Click:
+  "Load Sample Patient (Arjun Sharma)"  →  then  "Generate AI Clinical Summary"
+
+The AI will analyse the FHIR records and show a 5-part clinical summary!
+
+
+WHAT IT DOES
+--------------------------------------
+1. Parses a FHIR R4 patient bundle (conditions, medications, lab results, encounters)
+2. Sends the structured data to Claude (AI)
+3. Gets back a clinical summary with:
+   - Medical History (narrative)
+   - Chronic Diseases (tagged list)
+   - Medication Timeline (with dosage & dates)
+   - Abnormal Lab Findings (flagged HIGH/LOW/CRITICAL)
+   - Follow-Up Recommendations (numbered list)
+
+
+TROUBLESHOOTING
+--------------------------------------
+"ANTHROPIC_API_KEY not set"
+  → Make sure you set the environment variable BEFORE running uvicorn.
+
+"Connection refused"
+  → Make sure uvicorn is still running in your terminal.
+
+"Invalid JSON"
+  → Make sure you're pasting a complete FHIR R4 Bundle (starts with {"resourceType":"Bundle"})

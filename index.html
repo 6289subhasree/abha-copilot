@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ABHA Health Record Copilot — Axion AI</title>
+<style>
+  /* ── Reset & base ─────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #f0f4f8;
+    color: #1a2332;
+    min-height: 100vh;
+  }
+
+  /* ── Header ───────────────────────────────────────── */
+  header {
+    background: linear-gradient(135deg, #0a2e6e 0%, #1040a0 50%, #1565c0 100%);
+    color: white;
+    padding: 0 32px;
+    height: 70px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 3px 16px rgba(10,46,110,0.45);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-logo {
+    width: 42px; height: 42px;
+    background: white;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    font-weight: 800;
+    color: #0d47a1;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .header-title { font-size: 19px; font-weight: 700; letter-spacing: -0.3px; }
+  .header-subtitle { font-size: 12px; opacity: 0.78; margin-top: 2px; }
+  .header-team {
+    margin-left: auto;
+    text-align: right;
+  }
+  .header-team-name {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #90caf9;
+  }
+  .header-team-members {
+    font-size: 11px;
+    opacity: 0.7;
+    margin-top: 2px;
+  }
+  .header-badge {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    margin-left: 16px;
+  }
+
+  /* ── Layout ───────────────────────────────────────── */
+  .layout {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 24px;
+    padding: 24px;
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  /* ── Cards ────────────────────────────────────────── */
+  .card {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.05);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid #e8edf3;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-header-icon {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+    flex-shrink: 0;
+  }
+  .card-header-title { font-size: 14px; font-weight: 700; color: #1a2332; }
+  .card-header-sub   { font-size: 11px; color: #6b7a8d; margin-top: 1px; }
+  .card-body { padding: 20px 22px; }
+
+  /* ── Left Panel ───────────────────────────────────── */
+  .left-panel { display: flex; flex-direction: column; gap: 20px; }
+
+  /* Patient lookup card */
+  .abha-input-group { display: flex; gap: 8px; margin-bottom: 16px; }
+  .abha-input {
+    flex: 1;
+    border: 1.5px solid #d0d9e5;
+    border-radius: 8px;
+    padding: 9px 14px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s;
+    color: #1a2332;
+  }
+  .abha-input:focus { border-color: #1976d2; }
+  .abha-input::placeholder { color: #aab4c0; }
+
+  /* Buttons */
+  .btn {
+    border: none;
+    border-radius: 8px;
+    padding: 9px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-primary {
+    background: #1976d2;
+    color: white;
+  }
+  .btn-primary:hover { background: #1565c0; }
+  .btn-primary:active { background: #0d47a1; }
+  .btn-secondary {
+    background: #f0f4f8;
+    color: #1a2332;
+    border: 1.5px solid #d0d9e5;
+  }
+  .btn-secondary:hover { background: #e3eaf2; }
+  .btn-full { width: 100%; justify-content: center; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Divider */
+  .divider {
+    display: flex; align-items: center; gap: 10px;
+    margin: 14px 0;
+    color: #9aa5b4; font-size: 12px;
+  }
+  .divider::before, .divider::after {
+    content: ''; flex: 1; height: 1px; background: #e8edf3;
+  }
+
+  /* FHIR textarea */
+  .fhir-textarea {
+    width: 100%;
+    border: 1.5px solid #d0d9e5;
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 12px;
+    font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+    line-height: 1.5;
+    resize: vertical;
+    min-height: 200px;
+    max-height: 400px;
+    color: #2d3748;
+    outline: none;
+    transition: border-color 0.15s;
+    background: #fafbfc;
+  }
+  .fhir-textarea:focus { border-color: #1976d2; background: white; }
+
+  /* Info box */
+  .info-box {
+    background: #e8f0fe;
+    border: 1px solid #c5d8fb;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 12.5px;
+    color: #1a3c6e;
+    line-height: 1.6;
+  }
+  .info-box strong { color: #0d47a1; }
+
+  /* ── Right Panel ──────────────────────────────────── */
+  .right-panel {}
+
+  /* Patient banner */
+  .patient-banner {
+    background: linear-gradient(135deg, #e8f5e9, #f1f8fe);
+    border: 1px solid #c8e6c9;
+    border-radius: 14px;
+    padding: 18px 22px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .patient-avatar {
+    width: 52px; height: 52px;
+    background: linear-gradient(135deg, #1976d2, #42a5f5);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    color: white;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .patient-name { font-size: 20px; font-weight: 700; color: #1a2332; }
+  .patient-meta { font-size: 13px; color: #546e7a; margin-top: 2px; }
+  .patient-meta span { margin-right: 16px; }
+  .ai-badge {
+    margin-left: auto;
+    background: #1976d2;
+    color: white;
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  /* Summary grid */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 1100px) {
+    .summary-grid { grid-template-columns: 1fr; }
+  }
+  .summary-section-full { grid-column: 1 / -1; }
+
+  /* Section cards */
+  .section-card {
+    background: white;
+    border-radius: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07), 0 2px 8px rgba(0,0,0,0.04);
+    overflow: hidden;
+  }
+  .section-header {
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+  }
+  .section-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .section-title { font-size: 13px; font-weight: 700; }
+  .section-body { padding: 16px 18px; }
+
+  /* Colour themes per section */
+  .theme-blue   .section-header { background: #e3f2fd; }
+  .theme-blue   .section-icon   { background: #bbdefb; }
+  .theme-blue   .section-title  { color: #0d47a1; }
+
+  .theme-purple .section-header { background: #f3e5f5; }
+  .theme-purple .section-icon   { background: #e1bee7; }
+  .theme-purple .section-title  { color: #6a1b9a; }
+
+  .theme-green  .section-header { background: #e8f5e9; }
+  .theme-green  .section-icon   { background: #c8e6c9; }
+  .theme-green  .section-title  { color: #1b5e20; }
+
+  .theme-red    .section-header { background: #fce4ec; }
+  .theme-red    .section-icon   { background: #f8bbd9; }
+  .theme-red    .section-title  { color: #880e4f; }
+
+  .theme-orange .section-header { background: #fff3e0; }
+  .theme-orange .section-icon   { background: #ffe0b2; }
+  .theme-orange .section-title  { color: #e65100; }
+
+  /* Prose */
+  .prose {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #374151;
+  }
+
+  /* Tag list (chronic diseases, recommendations) */
+  .tag-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag {
+    background: #f0f4f8;
+    border: 1px solid #d0d9e5;
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 13px;
+    color: #374151;
+    font-weight: 500;
+  }
+  .tag.disease { background: #e8f5e9; border-color: #a5d6a7; color: #1b5e20; }
+  .tag.reco    { background: #e3f2fd; border-color: #90caf9; color: #0d47a1; }
+
+  /* Medication table */
+  .med-list { display: flex; flex-direction: column; gap: 10px; }
+  .med-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 14px;
+    background: #fafbfc;
+    border: 1px solid #e8edf3;
+    border-radius: 10px;
+  }
+  .med-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: #6a1b9a;
+    margin-top: 5px;
+    flex-shrink: 0;
+  }
+  .med-dot.stopped { background: #9e9e9e; }
+  .med-name   { font-size: 14px; font-weight: 600; color: #1a2332; }
+  .med-dosage { font-size: 12px; color: #6b7a8d; margin-top: 2px; }
+  .med-date   { font-size: 11px; color: #9aa5b4; margin-top: 2px; }
+  .med-status {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 12px;
+    flex-shrink: 0;
+  }
+  .status-active  { background: #e8f5e9; color: #2e7d32; }
+  .status-stopped { background: #f5f5f5; color: #757575; }
+
+  /* Abnormal labs table */
+  .lab-list { display: flex; flex-direction: column; gap: 8px; }
+  .lab-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border-left: 4px solid;
+  }
+  .lab-item.HIGH     { background: #fff8e1; border-color: #ffc107; }
+  .lab-item.LOW      { background: #e3f2fd; border-color: #42a5f5; }
+  .lab-item.CRITICAL { background: #fce4ec; border-color: #e91e63; }
+  .lab-name  { font-size: 14px; font-weight: 600; color: #1a2332; flex: 1; }
+  .lab-value { font-size: 14px; font-weight: 700; }
+  .lab-item.HIGH     .lab-value { color: #e65100; }
+  .lab-item.LOW      .lab-value { color: #0277bd; }
+  .lab-item.CRITICAL .lab-value { color: #c62828; }
+  .lab-ref   { font-size: 11px; color: #9aa5b4; margin-top: 2px; }
+  .lab-flag  {
+    font-size: 11px; font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 12px;
+    flex-shrink: 0;
+  }
+  .flag-HIGH     { background: #fff3cd; color: #856404; }
+  .flag-LOW      { background: #cfe2ff; color: #0a3622; }
+  .flag-CRITICAL { background: #f8d7da; color: #842029; }
+
+  /* Recommendations */
+  .reco-list { display: flex; flex-direction: column; gap: 8px; }
+  .reco-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    font-size: 13.5px; color: #374151; line-height: 1.5;
+  }
+  .reco-num {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: #1976d2;
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* ── States ──────────────────────────────────────── */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 60px 40px;
+    text-align: center;
+  }
+  .empty-icon { font-size: 56px; }
+  .empty-title { font-size: 20px; font-weight: 700; color: #374151; }
+  .empty-sub { font-size: 14px; color: #9aa5b4; max-width: 320px; line-height: 1.6; }
+
+  .loading-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 80px 40px;
+    text-align: center;
+  }
+  .spinner {
+    width: 48px; height: 48px;
+    border: 4px solid #e3f2fd;
+    border-top-color: #1976d2;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-title { font-size: 16px; font-weight: 600; color: #374151; }
+  .loading-steps { font-size: 13px; color: #9aa5b4; }
+
+  .error-state {
+    background: #fce4ec;
+    border: 1px solid #f8bbd9;
+    border-radius: 12px;
+    padding: 20px 24px;
+    color: #880e4f;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .error-state strong { display: block; font-size: 15px; margin-bottom: 6px; }
+
+  /* Disclaimer */
+  .disclaimer {
+    margin-top: 20px;
+    padding: 12px 18px;
+    background: #fff8e1;
+    border: 1px solid #ffe082;
+    border-radius: 10px;
+    font-size: 12px;
+    color: #6d4c00;
+    line-height: 1.5;
+  }
+  .disclaimer strong { color: #e65100; }
+
+  /* Footer */
+  footer {
+    background: #0a2e6e;
+    color: rgba(255,255,255,0.75);
+    text-align: center;
+    padding: 18px 24px;
+    font-size: 12px;
+    margin-top: 32px;
+    line-height: 1.8;
+  }
+  footer strong { color: #90caf9; }
+  footer .team-members { margin-top: 4px; font-size: 11px; opacity: 0.65; }
+</style>
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────── -->
+<header>
+  <div class="header-logo">⚕</div>
+  <div>
+    <div class="header-title">ABHA Health Record Copilot</div>
+    <div class="header-subtitle">AI-Powered Clinical Decision Support · IEEE EMBS Pune</div>
+  </div>
+  <div class="header-team">
+    <div class="header-team-name">⚡ AXION AI</div>
+    <div class="header-team-members">Oindreela Saha · Anushka Mukherjee</div>
+  </div>
+  <div class="header-badge">🔒 Sandbox Mode</div>
+</header>
+
+<!-- ── Main Layout ────────────────────────────────── -->
+<div class="layout">
+
+  <!-- ── Left Panel ─────────────────────────────── -->
+  <div class="left-panel">
+
+    <!-- Patient Input Card -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-icon" style="background:#e3f2fd;">🪪</div>
+        <div>
+          <div class="card-header-title">Patient Input</div>
+          <div class="card-header-sub">Load FHIR records for AI summarisation</div>
+        </div>
+      </div>
+      <div class="card-body">
+
+        <!-- Patient selector -->
+        <div style="margin-bottom:10px;">
+          <label style="font-size:12px;font-weight:600;color:#6b7a8d;display:block;margin-bottom:6px;">SELECT SAMPLE PATIENT</label>
+          <select id="patientSelect" class="abha-input" style="width:100%;margin-bottom:10px;">
+            <option value="1">👨 Arjun Sharma, 59M — Diabetes, Hypertension</option>
+            <option value="2">👩 Priya Mehta, 29F — Anaemia, PCOS, Anxiety</option>
+            <option value="3">👴 Ramesh Iyer, 71M — Heart Failure, CKD, AFib</option>
+            <option value="4">👩 Ananya Das, 45F — Breast Cancer (remission), Osteoporosis</option>
+            <option value="5">👩 Kavita Reddy, 55F — Rheumatoid Arthritis, Anaemia</option>
+            <option value="6">👨 Rohit Verma, 34M — Asthma, Obesity, Sleep Apnoea</option>
+            <option value="7">👨 Suresh Pillai, 63M — Liver Cirrhosis, Diabetes</option>
+            <option value="8">👧 Meera Nair, 17F — Type 1 Diabetes, Hashimoto's</option>
+            <option value="9">👨 Aditya Banerjee, 49M — CKD Stage 4, Gout</option>
+            <option value="10">👵 Sunita Gupta, 72F — Parkinson's Disease, Hypertension</option>
+          </select>
+          <button class="btn btn-secondary btn-full" onclick="loadSamplePatient()">
+            📋 Load Selected Patient
+          </button>
+        </div>
+
+        <div class="divider">or paste your own FHIR Bundle below</div>
+        <textarea
+          id="fhirInput"
+          class="fhir-textarea"
+          placeholder='{"resourceType": "Bundle", "entry": [...]}'
+          spellcheck="false"
+        ></textarea>
+
+        <div style="margin-top:14px;">
+          <button class="btn btn-primary btn-full" id="analyzeBtn" onclick="analyzePatient()" style="padding:12px;">
+            ✨ Generate AI Clinical Summary
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Info Card -->
+    <div class="info-box">
+      <strong>About this Copilot</strong><br>
+      This AI assistant analyses FHIR R4 patient records and generates a structured
+      one-page clinical summary. It helps doctors at Bahmni-integrated facilities
+      quickly understand a patient's history without reviewing raw records manually.
+      <br><br>
+      <strong>5 outputs generated:</strong> Medical history · Chronic diseases ·
+      Medication timeline · Abnormal labs · Follow-up recommendations
+      <br><br>
+      <strong>Built by:</strong> Team Axion AI<br>
+<strong>Data source:</strong> ABDM Sandbox (synthetic records only).
+      No real patient data is used in this demo.
+    </div>
+
+  </div>
+
+  <!-- ── Right Panel ────────────────────────────── -->
+  <div class="right-panel">
+
+    <!-- Initial empty state -->
+    <div id="emptyState" class="card">
+      <div class="empty-state">
+        <div class="empty-icon">🏥</div>
+        <div class="empty-title">No Patient Loaded</div>
+        <div class="empty-sub">
+          Load a sample patient or paste a FHIR R4 Bundle on the left,
+          then click <strong>Generate AI Clinical Summary</strong>.
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading state -->
+    <div id="loadingState" class="card" style="display:none;">
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <div class="loading-title">Generating Clinical Summary…</div>
+        <div class="loading-steps" id="loadingStep">Parsing FHIR records</div>
+      </div>
+    </div>
+
+    <!-- Error state -->
+    <div id="errorState" style="display:none;">
+      <div class="error-state">
+        <strong>⚠️ Error generating summary</strong>
+        <span id="errorMessage"></span>
+      </div>
+    </div>
+
+    <!-- Summary output -->
+    <div id="summaryOutput" style="display:none;">
+
+      <!-- Patient banner -->
+      <div class="patient-banner" id="patientBanner">
+        <div class="patient-avatar" id="patientInitials">?</div>
+        <div>
+          <div class="patient-name" id="patientName">—</div>
+          <div class="patient-meta">
+            <span id="patientAge">—</span>
+            <span id="patientGender">—</span>
+          </div>
+        </div>
+        <div class="ai-badge">✨ AI Summary</div>
+      </div>
+
+      <!-- 5-section summary grid -->
+      <div class="summary-grid">
+
+        <!-- 1. Medical History -->
+        <div class="section-card theme-blue summary-section-full" id="secHistory">
+          <div class="section-header">
+            <div class="section-icon">📋</div>
+            <div class="section-title">Medical History</div>
+          </div>
+          <div class="section-body">
+            <div class="prose" id="medicalHistory">—</div>
+          </div>
+        </div>
+
+        <!-- 2. Chronic Diseases -->
+        <div class="section-card theme-green" id="secDiseases">
+          <div class="section-header">
+            <div class="section-icon">🫀</div>
+            <div class="section-title">Chronic Diseases</div>
+          </div>
+          <div class="section-body">
+            <div class="tag-list" id="chronicDiseases">—</div>
+          </div>
+        </div>
+
+        <!-- 3. Abnormal Labs -->
+        <div class="section-card theme-red" id="secLabs">
+          <div class="section-header">
+            <div class="section-icon">🧪</div>
+            <div class="section-title">Abnormal Lab Findings</div>
+          </div>
+          <div class="section-body">
+            <div class="lab-list" id="abnormalLabs">—</div>
+          </div>
+        </div>
+
+        <!-- 4. Medication Timeline -->
+        <div class="section-card theme-purple summary-section-full" id="secMeds">
+          <div class="section-header">
+            <div class="section-icon">💊</div>
+            <div class="section-title">Medication Timeline</div>
+          </div>
+          <div class="section-body">
+            <div class="med-list" id="medicationTimeline">—</div>
+          </div>
+        </div>
+
+        <!-- 5. Follow-up Recommendations -->
+        <div class="section-card theme-orange summary-section-full" id="secReco">
+          <div class="section-header">
+            <div class="section-icon">📌</div>
+            <div class="section-title">Follow-Up Recommendations</div>
+          </div>
+          <div class="section-body">
+            <div class="reco-list" id="followUpReco">—</div>
+          </div>
+        </div>
+
+      </div><!-- /summary-grid -->
+
+      <!-- Disclaimer -->
+      <div class="disclaimer">
+        <strong>⚠️ Clinical Disclaimer:</strong>
+        This AI-generated summary is intended as a decision-support aid only.
+        It does not constitute a medical diagnosis or prescription.
+        Always verify against original records before clinical action.
+        ABHA Health Record Copilot v1.0 · Axion AI
+      </div>
+
+    </div><!-- /summaryOutput -->
+  </div><!-- /right-panel -->
+</div><!-- /layout -->
+
+<!-- ── Footer ─────────────────────────────────────── -->
+<footer>
+  <strong>ABHA Health Record Copilot</strong> · Built for IEEE EMBS Pune
+  <div class="team-members">
+    ⚡ Team Axion AI &nbsp;|&nbsp; Oindreela Saha &nbsp;·&nbsp; Anushka Mukherjee
+  </div>
+</footer>
+
+<script>
+const API_BASE = window.location.origin;
+
+/* ── Helpers ─────────────────────────────────────── */
+function showState(which) {
+  ['emptyState','loadingState','errorState','summaryOutput'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = (id === which) ? 'block' : 'none';
+  });
+}
+
+function getInitials(name) {
+  return (name || '?').split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+}
+
+function formatDate(d) {
+  if (!d) return '—';
+  try { return new Date(d).toLocaleDateString('en-IN', {year:'numeric',month:'short',day:'numeric'}); }
+  catch { return d; }
+}
+
+/* ── Load sample patient ─────────────────────────── */
+async function loadSamplePatient() {
+  try {
+    const pid = document.getElementById('patientSelect').value;
+    const res  = await fetch(`${API_BASE}/api/sample-patient/${pid}`);
+    const data = await res.json();
+    document.getElementById('fhirInput').value = JSON.stringify(data, null, 2);
+  } catch (e) {
+    alert('Could not fetch sample patient. Is the server running?\n\n' + e.message);
+  }
+}
+
+/* ── Animate loading steps ───────────────────────── */
+const loadingMessages = [
+  'Parsing FHIR records…',
+  'Extracting conditions & medications…',
+  'Running AI prompt chain…',
+  'Generating clinical summary…',
+];
+let loadingInterval;
+function startLoadingAnimation() {
+  let i = 0;
+  const el = document.getElementById('loadingStep');
+  el.textContent = loadingMessages[0];
+  loadingInterval = setInterval(() => {
+    i = (i + 1) % loadingMessages.length;
+    el.textContent = loadingMessages[i];
+  }, 1800);
+}
+function stopLoadingAnimation() {
+  clearInterval(loadingInterval);
+}
+
+/* ── Main: analyse patient ───────────────────────── */
+async function analyzePatient() {
+  const raw = document.getElementById('fhirInput').value.trim();
+  if (!raw) {
+    alert('Please load a sample patient or paste a FHIR Bundle first.');
+    return;
+  }
+
+  let fhirBundle;
+  try { fhirBundle = JSON.parse(raw); }
+  catch { alert('Invalid JSON. Please check the FHIR Bundle format.'); return; }
+
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  showState('loadingState');
+  startLoadingAnimation();
+
+  try {
+    const res = await fetch(`${API_BASE}/api/summarize`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ fhir_bundle: fhirBundle }),
+    });
+
+    stopLoadingAnimation();
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: res.statusText }));
+      throw new Error(err.detail || res.statusText);
+    }
+
+    const result = await res.json();
+    if (result.status !== 'success') throw new Error(result.detail || 'Unknown error');
+
+    renderSummary(result.data);
+    showState('summaryOutput');
+
+  } catch (e) {
+    stopLoadingAnimation();
+    document.getElementById('errorMessage').textContent = e.message;
+    showState('errorState');
+    // Also show error inside the right panel
+    document.getElementById('errorState').style.display = 'block';
+    document.getElementById('summaryOutput').style.display = 'none';
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('emptyState').style.display = 'none';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ── Render summary ──────────────────────────────── */
+function renderSummary(data) {
+  // Patient banner
+  const name   = data.patient_name   || 'Unknown Patient';
+  const age    = data.patient_age    || '—';
+  const gender = data.patient_gender || '—';
+  document.getElementById('patientInitials').textContent = getInitials(name);
+  document.getElementById('patientName').textContent     = name;
+  document.getElementById('patientAge').textContent      = age + ' yrs';
+  document.getElementById('patientGender').textContent   = gender;
+
+  // 1. Medical history
+  document.getElementById('medicalHistory').textContent = data.medical_history || '—';
+
+  // 2. Chronic diseases
+  const disEl = document.getElementById('chronicDiseases');
+  disEl.innerHTML = '';
+  const diseases = data.chronic_diseases || [];
+  if (diseases.length === 0) {
+    disEl.textContent = 'No chronic conditions recorded.';
+  } else {
+    diseases.forEach(d => {
+      const tag = document.createElement('span');
+      tag.className = 'tag disease';
+      tag.textContent = d;
+      disEl.appendChild(tag);
+    });
+  }
+
+  // 3. Abnormal labs
+  const labEl = document.getElementById('abnormalLabs');
+  labEl.innerHTML = '';
+  const labs = data.abnormal_labs || [];
+  if (labs.length === 0) {
+    labEl.innerHTML = '<div style="font-size:14px;color:#9aa5b4;">No abnormal findings.</div>';
+  } else {
+    labs.forEach(lab => {
+      const flag = (lab.flag || 'HIGH').toUpperCase();
+      const div  = document.createElement('div');
+      div.className = `lab-item ${flag}`;
+      div.innerHTML = `
+        <div style="flex:1;">
+          <div class="lab-name">${escHtml(lab.test || '—')}</div>
+          <div class="lab-ref">Ref: ${escHtml(String(lab.reference_range || '—'))}</div>
+        </div>
+        <div class="lab-value">${escHtml(String(lab.value || '—'))}</div>
+        <div class="lab-flag flag-${flag}">${flag}</div>
+      `;
+      labEl.appendChild(div);
+    });
+  }
+
+  // 4. Medication timeline
+  const medEl = document.getElementById('medicationTimeline');
+  medEl.innerHTML = '';
+  const meds = data.medication_timeline || [];
+  if (meds.length === 0) {
+    medEl.innerHTML = '<div style="font-size:14px;color:#9aa5b4;">No medications recorded.</div>';
+  } else {
+    meds.forEach(med => {
+      const status = (med.status || 'unknown').toLowerCase();
+      const div    = document.createElement('div');
+      div.className = 'med-item';
+      div.innerHTML = `
+        <div class="med-dot ${status === 'stopped' ? 'stopped' : ''}"></div>
+        <div style="flex:1;">
+          <div class="med-name">${escHtml(med.name || '—')}</div>
+          <div class="med-dosage">${escHtml(med.dosage || '—')}</div>
+          <div class="med-date">Since: ${formatDate(med.start_date)}</div>
+        </div>
+        <div class="med-status status-${status === 'active' ? 'active' : 'stopped'}">
+          ${status === 'active' ? '● Active' : '○ ' + status}
+        </div>
+      `;
+      medEl.appendChild(div);
+    });
+  }
+
+  // 5. Follow-up recommendations
+  const recoEl = document.getElementById('followUpReco');
+  recoEl.innerHTML = '';
+  const recos = data.follow_up_recommendations || [];
+  if (recos.length === 0) {
+    recoEl.innerHTML = '<div style="font-size:14px;color:#9aa5b4;">No recommendations.</div>';
+  } else {
+    recos.forEach((r, i) => {
+      const div = document.createElement('div');
+      div.className = 'reco-item';
+      div.innerHTML = `
+        <div class="reco-num">${i + 1}</div>
+        <div>${escHtml(r)}</div>
+      `;
+      recoEl.appendChild(div);
+    });
+  }
+}
+
+function escHtml(str) {
+  const d = document.createElement('div');
+  d.appendChild(document.createTextNode(str));
+  return d.innerHTML;
+}
+</script>
+</body>
+</html>
